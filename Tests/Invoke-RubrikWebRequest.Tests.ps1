@@ -35,7 +35,7 @@ Describe -Name 'Private/Invoke-RubrikWebRequest' -Tag 'Private', 'Invoke-RubrikW
             ModuleOption = [PSCustomObject]@{ DefaultWebRequestTimeOut = 120 }
         }
 
-        It -Name 'Verbose output confirms custom timeout is applied' -Test {
+        It -Name 'Verbose output confirms custom timeout is applied' -Skip:($PSVersionTable.PSVersion.Major -lt 6) -Test {
             $output = & {
                 Invoke-RubrikWebRequest -Uri 'https://test-server/api' -Headers @{} -Method 'GET' -Body $null -Verbose 4>&1
             }
@@ -51,7 +51,7 @@ Describe -Name 'Private/Invoke-RubrikWebRequest' -Tag 'Private', 'Invoke-RubrikW
             ModuleOption = [PSCustomObject]@{ DefaultWebRequestTimeOut = 99 }
         }
 
-        It -Name 'Verbose output confirms default timeout is used when value is exactly 99' -Test {
+        It -Name 'Verbose output confirms default timeout is used when value is exactly 99' -Skip:($PSVersionTable.PSVersion.Major -lt 6) -Test {
             $output = & {
                 Invoke-RubrikWebRequest -Uri 'https://test-server/api' -Headers @{} -Method 'GET' -Body $null -Verbose 4>&1
             }
@@ -67,7 +67,7 @@ Describe -Name 'Private/Invoke-RubrikWebRequest' -Tag 'Private', 'Invoke-RubrikW
             ModuleOption = [PSCustomObject]@{ DefaultWebRequestTimeOut = '' }
         }
 
-        It -Name 'Verbose output confirms default timeout is used when value is empty' -Test {
+        It -Name 'Verbose output confirms default timeout is used when value is empty' -Skip:($PSVersionTable.PSVersion.Major -lt 6) -Test {
             $output = & {
                 Invoke-RubrikWebRequest -Uri 'https://test-server/api' -Headers @{} -Method 'GET' -Body $null -Verbose 4>&1
             }

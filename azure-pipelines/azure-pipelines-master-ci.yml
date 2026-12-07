@@ -35,10 +35,10 @@ jobs:
       LocalPath: $(Build.Repository.LocalPath)
       JobName: $(Agent.JobName)
 
-- job: Unit_Tests_On_PowerShell_Server_2019
-  displayName: 'Unit Tests on PowerShell, Server 2019'
+- job: Unit_Tests_On_PowerShell_Server_2022
+  displayName: 'Unit Tests on PowerShell, Server 2022'
   pool:
-    vmImage: 'windows-2019'
+    vmImage: 'windows-2022'
   steps:
   - task: PowerShell@2
     displayName: 'Run Unit Tests'
@@ -50,10 +50,10 @@ jobs:
       LocalPath: $(Build.Repository.LocalPath)
       JobName: $(Agent.JobName)
 
-- job: Unit_Tests_On_Windows_PowerShell_Server_2019
-  displayName: 'Unit Tests on Windows PowerShell, Server 2019'
+- job: Unit_Tests_On_Windows_PowerShell_Server_2022
+  displayName: 'Unit Tests on Windows PowerShell, Server 2022'
   pool:
-    vmImage: 'windows-2019'
+    vmImage: 'windows-2022'
   steps:
   - task: PowerShell@2
     displayName: 'Run Unit Tests'
