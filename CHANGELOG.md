@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+### Fixed
+
+* `Get-RubrikReportData` now applies `-ObjectType`, `-ComplianceStatus`, `-TaskType` and `-TaskStatus` on CDM 4.1 and later by sending them as `requestFilters`, and sends `-Name` as `objectName` instead of `search_value`. The filters and the cursor are sent on every page when `-Limit -1` is used, resolves [Issue 813](https://github.com/rubrikinc/rubrik-sdk-for-powershell/issues/813)
+
 ## [9.0.2]
 
 ### Modified

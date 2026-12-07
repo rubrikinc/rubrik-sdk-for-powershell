@@ -89,4 +89,101 @@ Describe -Name 'Public/Get-RubrikReportData' -Tag 'Public', 'Get-RubrikReportDat
         }
 
     }
+
+    Context -Name 'Request body on CDM 4.1 and later' {
+        $global:rubrikConnection.version = '5.3.0'
+        Mock -CommandName Test-RubrikConnection -Verifiable -ModuleName 'Rubrik' -MockWith {}
+        Mock -CommandName Submit-Request -Verifiable -ModuleName 'Rubrik' -MockWith {
+            [pscustomobject]@{
+                'columns'               = @('ObjectName','ObjectType','ComplianceStatus')
+                'cursor'                = ''
+                'reportTemplate'        = 'SlaComplianceSummary'
+                'datagrid'              = @(,@('db01','Mssql','NonCompliance'))
+                'hasMore'               = 'false'
+            }
+        }
+        It -Name 'Sends ObjectType and ComplianceStatus as requestFilters' -Test {
+            Get-RubrikReportData -id 'CustomReport:::1111' -ObjectType 'Mssql' -ComplianceStatus 'NonCompliance' | Out-Null
+            Assert-MockCalled -CommandName Submit-Request -ModuleName 'Rubrik' -Exactly 1 -Scope It -ParameterFilter {
+                $request = $body | ConvertFrom-Json
+                $method -eq 'Post' -and
+                $request.requestFilters.objectType -eq 'Mssql' -and
+                $request.requestFilters.complianceStatus -eq 'NonCompliance'
+            }
+        }
+        It -Name 'Sends TaskType and TaskStatus as requestFilters' -Test {
+            Get-RubrikReportData -id 'CustomReport:::1111' -TaskType 'Backup' -TaskStatus 'Failed' | Out-Null
+            Assert-MockCalled -CommandName Submit-Request -ModuleName 'Rubrik' -Exactly 1 -Scope It -ParameterFilter {
+                $request = $body | ConvertFrom-Json
+                $request.requestFilters.taskType -eq 'Backup' -and
+                $request.requestFilters.taskStatus -eq 'Failed'
+            }
+        }
+        It -Name 'Sends Name as objectName' -Test {
+            Get-RubrikReportData -id 'CustomReport:::1111' -Name 'db01' | Out-Null
+            Assert-MockCalled -CommandName Submit-Request -ModuleName 'Rubrik' -Exactly 1 -Scope It -ParameterFilter {
+                $request = $body | ConvertFrom-Json
+                $request.objectName -eq 'db01' -and
+                $null -eq $request.search_value
+            }
+        }
+        It -Name 'Sends no requestFilters when no filter is given' -Test {
+            Get-RubrikReportData -id 'CustomReport:::1111' | Out-Null
+            Assert-MockCalled -CommandName Submit-Request -ModuleName 'Rubrik' -Exactly 1 -Scope It -ParameterFilter {
+                $request = $body | ConvertFrom-Json
+                $request.limit -eq 9999 -and
+                $null -eq $request.requestFilters
+            }
+        }
+    }
+
+    Context -Name 'Request body for every page with -limit -1' {
+        $global:rubrikConnection.version = '5.3.0'
+        Mock -CommandName Test-RubrikConnection -Verifiable -ModuleName 'Rubrik' -MockWith {}
+        Mock -CommandName Submit-Request -ModuleName 'Rubrik' -ParameterFilter {
+            -not ($body | ConvertFrom-Json).cursor
+        } -MockWith {
+            [pscustomobject]@{
+                'columns'               = @('ObjectName','ObjectType')
+                'cursor'                = 'page-2-cursor'
+                'reportTemplate'        = 'SlaComplianceSummary'
+                'datagrid'              = @(,@('db01','Mssql'))
+                'hasMore'               = 'true'
+            }
+        }
+        Mock -CommandName Submit-Request -ModuleName 'Rubrik' -ParameterFilter {
+            ($body | ConvertFrom-Json).cursor -eq 'page-2-cursor'
+        } -MockWith {
+            [pscustomobject]@{
+                'columns'               = @('ObjectName','ObjectType')
+                'cursor'                = ''
+                'reportTemplate'        = 'SlaComplianceSummary'
+                'datagrid'              = @(@('db02','Mssql'),@('db03','Mssql'))
+                'hasMore'               = 'false'
+            }
+        }
+        $ReportDataResult = Get-RubrikReportData -id 'CustomReport:::1111' -ObjectType 'Mssql' -ComplianceStatus 'NonCompliance' -limit -1
+
+        It -Name 'Returns rows from both pages' -Test {
+            $ReportDataResult.DatagridObject.ObjectName | Should -Be @('db01','db02','db03')
+        }
+        It -Name 'Sends the filters on the first page' -Test {
+            Assert-MockCalled -CommandName Submit-Request -ModuleName 'Rubrik' -Exactly 1 -Scope Context -ParameterFilter {
+                $request = $body | ConvertFrom-Json
+                -not $request.cursor -and
+                $request.limit -eq 150 -and
+                $request.requestFilters.objectType -eq 'Mssql' -and
+                $request.requestFilters.complianceStatus -eq 'NonCompliance'
+            }
+        }
+        It -Name 'Sends the cursor and the same filters on the second page' -Test {
+            Assert-MockCalled -CommandName Submit-Request -ModuleName 'Rubrik' -Exactly 1 -Scope Context -ParameterFilter {
+                $request = $body | ConvertFrom-Json
+                $request.cursor -eq 'page-2-cursor' -and
+                $request.limit -eq 150 -and
+                $request.requestFilters.objectType -eq 'Mssql' -and
+                $request.requestFilters.complianceStatus -eq 'NonCompliance'
+            }
+        }
+    }
 }
