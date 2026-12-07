@@ -108,20 +108,34 @@ function Get-RubrikReportData {
 
     $uri = New-URIString -server $Server -endpoint ($resources.URI) -id $id
     $uri = Test-QueryParam -querykeys ($resources.Query.Keys) -parameters ((Get-Command $function).Parameters.Values) -uri $uri
-    $body = New-BodyString -bodykeys ($resources.Body.Keys) -parameters ((Get-Command $function).Parameters.Values)
+    $body = $null
+    if ($resources.Method -eq 'Post') {
+      $bodyObject = @{ limit = $limit }
+      if ($Name) { $bodyObject.objectName = $Name }
+      if ($cursor) { $bodyObject.cursor = $cursor }
+      $requestFilters = @{}
+      if ($TaskType) { $requestFilters.taskType = $TaskType }
+      if ($TaskStatus) { $requestFilters.taskStatus = $TaskStatus }
+      if ($ObjectType) { $requestFilters.objectType = $ObjectType }
+      if ($ComplianceStatus) { $requestFilters.complianceStatus = $ComplianceStatus }
+      if ($requestFilters.Count -gt 0) { $bodyObject.requestFilters = $requestFilters }
+      $body = ConvertTo-Json -InputObject $bodyObject -Depth 10
+      Write-Verbose -Message "Body = $body"
+    }
     $result = Submit-Request -uri $uri -header $Header -method $($resources.Method) -body $body
 
     # if limit has been set to -1
     if ($returnAll -and $result.hasMore -eq 'true') {
       # duplicate response to save initial returned data
       $nextresult = $result
-      $PSBoundParameters.Add('cursor',$nextresult.cursor)
 
       Write-Verbose -Message "Result limits hit. Retrieving remaining data based on pagination"
       $result.dataGrid +=
         do {
-          $cursor = $nextresult.cursor
-          $body = New-BodyString -bodykeys ($resources.Body.Keys) -parameters ((Get-Command $function).Parameters.Values)
+          if ($bodyObject) {
+            $bodyObject.cursor = $nextresult.cursor
+            $body = ConvertTo-Json -InputObject $bodyObject -Depth 10
+          }
           $nextresult = Submit-Request -uri $uri -header $Header -method $($resources.Method) -body $body
           $nextresult.dataGrid
           Write-Verbose $nextresult.hasMore
