@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+### Fixed
+
+* `Get-RubrikDatabaseRecoveryPoint -RestoreTime` now compares the restore time with the current time in UTC on both sides. Previously it compared the local restore time with the UTC current time, so outside UTC a past restore time could be moved back one day (time zones ahead of UTC) and a future restore time could be left in the future (time zones behind UTC)
+
 ## [9.0.2]
 
 ### Modified

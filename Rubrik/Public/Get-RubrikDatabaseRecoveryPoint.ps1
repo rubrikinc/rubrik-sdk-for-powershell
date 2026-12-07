@@ -77,7 +77,7 @@ function Get-RubrikDatabaseRecoveryPoint {
         $RawRestoreDate = (get-date -Date $RestoreTime)
         Write-Verbose ("RawRestoreDate is: $RawRestoreDate")
         $Now = (Get-Date).ToUniversalTime()
-        if ($RawRestoreDate -ge $Now) { 
+        if ($RawRestoreDate.ToUniversalTime() -ge $Now) { 
             $RecoveryDateTime = $RawRestoreDate.AddDays(-1)
             Write-Verbose ("RecoveryDateTime is: $RecoveryDateTime") 
         } 

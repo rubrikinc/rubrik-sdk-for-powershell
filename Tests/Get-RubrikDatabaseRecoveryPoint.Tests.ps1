@@ -26,7 +26,7 @@ Describe -Name 'Public/Get-RubrikDatabaseRecoveryPoint' -Tag 'Public', 'Get-Rubr
         }
 
         It -Name 'User enters in just the time' -Test {
-            $date = (Get-Date).ToUniversalTime().ToString('HH:mm')
+            $date = (Get-Date).ToString('HH:mm')
             $today_at_date = $(Get-Date $date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
             Get-RubrikDatabaseRecoveryPoint -id 'MssqlDatabase:::12345678-1234-abcd-8910-1234567890ab' -RestoreTime $date | Should -Be $today_at_date
         }
@@ -35,6 +35,27 @@ Describe -Name 'Public/Get-RubrikDatabaseRecoveryPoint' -Tag 'Public', 'Get-Rubr
             $date = (Get-Date).AddDays(1).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
             $today_at_date = $(Get-Date $date).AddDays(-1).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
             Get-RubrikDatabaseRecoveryPoint -id 'MssqlDatabase:::12345678-1234-abcd-8910-1234567890ab' -RestoreTime $date | Should -Be $today_at_date
+        }
+
+        It -Name 'User enters a UTC time one hour in the past' -Test {
+            $date = (Get-Date).AddHours(-1).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
+            Get-RubrikDatabaseRecoveryPoint -id 'MssqlDatabase:::12345678-1234-abcd-8910-1234567890ab' -RestoreTime $date | Should -Be $date
+        }
+
+        It -Name 'User enters a UTC time one hour in the future' -Test {
+            $date = (Get-Date).AddHours(1).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
+            $yesterday_at_date = $(Get-Date $date).AddDays(-1).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
+            Get-RubrikDatabaseRecoveryPoint -id 'MssqlDatabase:::12345678-1234-abcd-8910-1234567890ab' -RestoreTime $date | Should -Be $yesterday_at_date
+        }
+
+        It -Name 'User enters a local time one hour in the past' -Test {
+            $date = (Get-Date).AddHours(-1)
+            Get-RubrikDatabaseRecoveryPoint -id 'MssqlDatabase:::12345678-1234-abcd-8910-1234567890ab' -RestoreTime $date | Should -Be $date.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
+        }
+
+        It -Name 'User enters a UTC DateTime one hour in the past' -Test {
+            $date = (Get-Date).AddHours(-1).ToUniversalTime()
+            Get-RubrikDatabaseRecoveryPoint -id 'MssqlDatabase:::12345678-1234-abcd-8910-1234567890ab' -RestoreTime $date | Should -Be $date.ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
         }
     }
     Context -Name 'With Rubrik API Calls' {
