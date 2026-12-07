@@ -67,6 +67,54 @@ Describe -Name 'Public/Set-RubrikDatabase' -Tag 'Public', 'Set-RubrikDatabase' -
         Assert-MockCalled -CommandName Submit-Request -ModuleName 'Rubrik' -Times 1
     }
 
+    Context -Name 'Backup scripts without other settings' {
+        Mock -CommandName Test-RubrikConnection -Verifiable -ModuleName 'Rubrik' -MockWith {}
+        Mock -CommandName Submit-Request -Verifiable -ModuleName 'Rubrik' -MockWith {
+            [pscustomobject]@{
+                'id'   = 'MssqlDatabase:::12345678-1234-abcd-8910-1234567890ab'
+                'name' = 'ExampleDB1'
+            }
+        }
+        It -Name 'Sends preBackupScript when only pre script parameters are given' -Test {
+            Set-RubrikDatabase -id 'MssqlDatabase:::12345678-1234-abcd-8910-1234567890ab' -PreScriptPath 'C:\Rubrik_Scripts\pre.bat' -PreScriptErrorAction 'continue' -PreTimeoutMs 300 -Confirm:$false -ErrorAction Stop |
+                Out-Null
+            Assert-MockCalled -CommandName Submit-Request -ModuleName 'Rubrik' -Exactly 1 -Scope It -ParameterFilter {
+                $request = $body | ConvertFrom-Json
+                $request.preBackupScript.scriptPath -eq 'C:\Rubrik_Scripts\pre.bat' -and
+                $request.preBackupScript.scriptErrorAction -eq 'continue' -and
+                $request.preBackupScript.timeoutMs -eq 300
+            }
+        }
+        It -Name 'Sends postBackupScript when only post script parameters are given' -Test {
+            Set-RubrikDatabase -id 'MssqlDatabase:::12345678-1234-abcd-8910-1234567890ab' -PostScriptPath 'C:\Rubrik_Scripts\post.bat' -PostScriptErrorAction 'abort' -PostTimeoutMs 600 -Confirm:$false -ErrorAction Stop |
+                Out-Null
+            Assert-MockCalled -CommandName Submit-Request -ModuleName 'Rubrik' -Exactly 1 -Scope It -ParameterFilter {
+                $request = $body | ConvertFrom-Json
+                $request.postBackupScript.scriptPath -eq 'C:\Rubrik_Scripts\post.bat' -and
+                $request.postBackupScript.scriptErrorAction -eq 'abort' -and
+                $request.postBackupScript.timeoutMs -eq 600
+            }
+        }
+        It -Name 'Sends an empty preBackupScript when only -DisablePreBackupScript is given' -Test {
+            Set-RubrikDatabase -id 'MssqlDatabase:::12345678-1234-abcd-8910-1234567890ab' -DisablePreBackupScript -Confirm:$false -ErrorAction Stop |
+                Out-Null
+            Assert-MockCalled -CommandName Submit-Request -ModuleName 'Rubrik' -Exactly 1 -Scope It -ParameterFilter {
+                $request = $body | ConvertFrom-Json
+                $request.PSObject.Properties.Name -contains 'preBackupScript' -and
+                $null -eq $request.preBackupScript.scriptPath
+            }
+        }
+        It -Name 'Sends an empty postBackupScript when only -DisablePostBackupScript is given' -Test {
+            Set-RubrikDatabase -id 'MssqlDatabase:::12345678-1234-abcd-8910-1234567890ab' -DisablePostBackupScript -Confirm:$false -ErrorAction Stop |
+                Out-Null
+            Assert-MockCalled -CommandName Submit-Request -ModuleName 'Rubrik' -Exactly 1 -Scope It -ParameterFilter {
+                $request = $body | ConvertFrom-Json
+                $request.PSObject.Properties.Name -contains 'postBackupScript' -and
+                $null -eq $request.postBackupScript.scriptPath
+            }
+        }
+    }
+
     Context -Name 'Parameter Validation' {
         It -Name 'Parameter ID cannot be $null' -Test {
             { Set-RubrikDatabase -id $null } |

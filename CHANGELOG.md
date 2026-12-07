@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+### Fixed
+
+* `Set-RubrikDatabase` no longer fails with `Invalid JSON primitive` when only the pre or post backup script parameters (`-PreScriptPath`, `-PostScriptPath`, `-DisablePreBackupScript` or `-DisablePostBackupScript`) are given, and now sends the script settings to the cluster, resolves [Issue 786](https://github.com/rubrikinc/rubrik-sdk-for-powershell/issues/786)
+
 ## [9.0.2]
 
 ### Modified

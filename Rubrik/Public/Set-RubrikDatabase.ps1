@@ -189,6 +189,9 @@ function Set-RubrikDatabase
 
     $uri = New-URIString -server $Server -endpoint ($resources.URI) -id $id
     $body = New-BodyString -bodykeys ($resources.Body.Keys) -parameters ((Get-Command $function).Parameters.Values)    
+    if ($body -isnot [string] -and ($PreScriptPath -or $PostScriptPath -or $DisablePreBackupScript -or $DisablePostBackupScript)) {
+      $body = '{}'
+    }
 
     #Pre Backup script
     #region Enable Pre Backup Script
