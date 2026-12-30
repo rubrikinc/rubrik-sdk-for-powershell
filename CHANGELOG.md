@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+### Fixed
+* Fixed `Get-RubrikNutanixVM` to retrieve all pages of virtual machines ([#787](https://github.com/rubrikinc/rubrik-sdk-for-powershell/issues/787))
+
 ## [9.0.2]
 
 ### Modified
