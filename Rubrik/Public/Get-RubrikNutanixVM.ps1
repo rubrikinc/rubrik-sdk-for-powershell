@@ -125,6 +125,48 @@ function Get-RubrikNutanixVM
     $uri = Test-QueryParam -querykeys ($resources.Query.Keys) -parameters ((Get-Command $function).Parameters.Values) -uri $uri
     $body = New-BodyString -bodykeys ($resources.Body.Keys) -parameters ((Get-Command $function).Parameters.Values)
     $result = Submit-Request -uri $uri -header $Header -method $($resources.Method) -body $body
+
+    # The list endpoint returns only the first page unless subsequent offsets are requested.
+    if ((-not $PSBoundParameters.ContainsKey('id')) -and ("$($result.hasMore)" -eq 'True')) {
+      $page = $result
+      $allVMs = New-Object System.Collections.ArrayList
+      $seenIDs = @{}
+      $separator = '&'
+      if (-not $uri.Contains('?')) { $separator = '?' }
+
+      while ($true) {
+        $newItems = 0
+        foreach ($vm in @($page.data)) {
+          if ($null -ne $vm) {
+            [void]$allVMs.Add($vm)
+            if ($null -eq $vm.id) {
+              $newItems++
+            } elseif (-not $seenIDs.ContainsKey([string]$vm.id)) {
+              $seenIDs[[string]$vm.id] = $true
+              $newItems++
+            }
+          }
+        }
+        if ("$($page.hasMore)" -ne 'True') { break }
+        if ($newItems -eq 0) {
+          throw 'Get-RubrikNutanixVM pagination made no progress.'
+        }
+
+        $nextUri = "$uri$separator" + "offset=$($allVMs.Count)"
+        $page = Submit-Request -uri $nextUri -header $Header -method $($resources.Method) -body $body
+        $hasData = $false
+        if ($page -is [System.Collections.IDictionary]) {
+          $hasData = $page.Contains('data')
+        } elseif ($null -ne $page) {
+          $hasData = $null -ne $page.PSObject.Properties['data']
+        }
+        if (-not $hasData) {
+          throw 'Get-RubrikNutanixVM received an invalid page.'
+        }
+      }
+      $result = @{ data = $allVMs.ToArray() }
+    }
+
     $result = Test-ReturnFormat -api $api -result $result -location $resources.Result
     $result = Test-FilterObject -filter ($resources.Filter) -result $result
 
